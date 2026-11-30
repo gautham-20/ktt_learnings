@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+    <div id="container">
+        <p>Hello</p>
+    </div>
+    <button onclick="addElement()">Add Element</button>
+    <script>
+        let container = document.getElementById("container");
+        let observer = new MutationObserver(function (mutations) {
+            console.log("DOM has Changed!");
+            console.log(mutations);
+        });
+
+        observer.observe(container, {
+            childList: true
+        });
+
+        function addElement() {
+            let p = document.createElement("p");
+            p.innerHTML = "<button>Hello</button>";
+            container.appendChild(p);
+        }
+    </script>
+</body>
+
+</html>

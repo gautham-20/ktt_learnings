@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JavaScript Browser APIs Practice</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f4f4f4;
+        }
+
+        .box {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+
+        button {
+            padding: 8px 15px;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        #container {
+            padding: 10px;
+            border: 1px solid gray;
+        }
+
+        mark {
+            background: yellow;
+        }
+
+        #output {
+            background: #222;
+            color: lightgreen;
+            padding: 15px;
+            min-height: 100px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>JavaScript Advanced Browser Features</h1>
+
+
+    <div class="box">
+
+        <h2>1. MutationObserver</h2>
+
+        <div id="container">
+            <p id="message">Hello World!</p>
+        </div>
+
+        <button onclick="changeText()">Change Text</button>
+        <button onclick="addElement()">Add Element</button>
+
+    </div>
+
+
+    <div class="box">
+
+        <h2>2. Selection and Range</h2>
+
+        <p id="content">
+            JavaScript is a powerful programming language.
+            It helps developers build interactive websites.
+        </p>
+
+        <button onclick="highlightText()">Highlight Selected Text</button>
+
+    </div>
+
+
+
+    <div class="box">
+
+        <h2>3. Event Loop</h2>
+
+        <button onclick="runExample()">Run Event Loop</button>
+
+        <h3>Console Output:</h3>
+
+        <div id="output"></div>
+
+    </div>
+
+
+    <script>
+
+
+        let container = document.getElementById("container");
+
+        let observer = new MutationObserver(function(mutations) {
+
+            console.log("DOM has changed!");
+
+            mutations.forEach(function(mutation) {
+                console.log(mutation);
+            });
+
+        });
+
+        observer.observe(container, {
+            childList: true,
+            subtree: true,
+            characterData: true
+        });
+
+
+        function changeText() {
+
+            document.getElementById("message").textContent =
+                "Text has been changed!";
+
+        }
+
+
+        function addElement() {
+
+            let p = document.createElement("p");
+
+            p.textContent = "New paragraph added!";
+
+            container.appendChild(p);
+
+        }
+
+
+
+        function highlightText() {
+
+            let selection = window.getSelection();
+
+            if (selection.toString() === "") {
+
+                alert("Please select some text!");
+
+                return;
+
+            }
+
+            let range = selection.getRangeAt(0);
+
+            let mark = document.createElement("mark");
+
+            range.surroundContents(mark);
+
+            selection.removeAllRanges();
+
+        }
+
+
+        function runExample() {
+
+            let output = document.getElementById("output");
+
+            output.textContent = "";
+
+            function log(message) {
+
+                console.log(message);
+
+                output.textContent += message + "\n";
+
+            }
+
+            log("1. Synchronous Start");
+
+            setTimeout(function() {
+
+                log("4. Macrotask - setTimeout");
+
+            }, 0);
+
+
+            Promise.resolve().then(function() {
+
+                log("3. Microtask - Promise");
+
+            });
+
+
+            log("2. Synchronous End");
+
+        }
+
+    </script>
+
+</body>
+</html>
