@@ -1,0 +1,92 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Binary Data and Files</title>
+</head>
+<body>
+
+    <h2>JavaScript Binary Data Demo</h2>
+
+    <button id="clickBtn">Click Me</button>
+
+    <h3>Output:</h3>
+    <pre id="output"></pre>
+
+    <main></main>
+
+    <script>
+        document.getElementById("clickBtn").addEventListener("click", function() {
+
+            let output = document.getElementById("output");
+
+            // ArrayBuffer
+            let buffer = new ArrayBuffer(16);
+
+            output.textContent += "Length of Buffer: " + buffer.byteLength + "\n";
+
+            let view = new Uint32Array(buffer);
+
+            output.textContent += view.length + "\n";
+            output.textContent += view.byteLength + "\n";
+
+            view[0] = 123456;
+            view[3] = 123789;
+
+            output.textContent += (view[0] + view[3]) + "\n\n";
+
+            // Uint8Array
+            let arr = new Uint8Array(3);
+
+            arr[0] = 255;
+            arr[1] = 256;
+            arr[2] = 257;
+
+            output.textContent += "Uint8Array: " + arr + "\n\n";
+
+            // DataView
+            let ab = new ArrayBuffer(2);
+
+            let dataview = new DataView(ab);
+
+            dataview.setInt8(0, 100);
+            dataview.setInt8(1, 105);
+
+            output.textContent += "DataView: " + new Uint8Array(ab) + "\n\n";
+
+            // Blob
+            let b = new Blob([ab]);
+
+            output.textContent += "Blob size: " + b.size + " bytes\n\n";
+
+            // File
+            let f = new File([ab], "myinfo.txt", {
+                type: "text/plain"
+            });
+
+            output.textContent += "File name: " + f.name + "\n";
+            output.textContent += "File size: " + f.size + " bytes\n\n";
+
+            // Download
+            let url = URL.createObjectURL(f);
+
+            let a = document.createElement("a");
+
+            a.href = url;
+            a.download = f.name;
+            a.textContent = "Download " + f.name;
+
+            document.querySelector("main").append(a);
+
+            a.addEventListener("click", function() {
+                setTimeout(function() {
+                    URL.revokeObjectURL(url);
+                }, 1000);
+            });
+
+        });
+
+    </script>
+
+</body>
+</html>
