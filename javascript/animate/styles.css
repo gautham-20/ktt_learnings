@@ -1,0 +1,18 @@
+#digit{
+  border: 1px solid red;
+  width: 1.2rem;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+#stripe{
+  display: inline-block;
+  font: 32px monospace;
+}
+
+#stripe.animate{
+  transform: translate(-90%);
+  transition-property: transform;
+  transition-duration: 9s;
+  transition: transform 9s steps(9, end);
+}

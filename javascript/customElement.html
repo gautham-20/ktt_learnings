@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Hello, World! this is custom element</title>
+</head>
+
+<body>
+  <my-msg></my-msg>
+  <div id="box">
+
+  </div>
+
+  <script>
+    class Mymsg extends HTMLElement{
+          connectedCallback(){
+            this.textContent = "Hello, There!";
+          }
+        }
+
+        customElements.define("my-msg", Mymsg);
+
+        let box = document.getElementById("box");
+        let shadow = box.attachShadow({mode: "open"});
+        shadow.innerHTML = "<style>p{color: red;}</style><p>Hello Shadow DOM!</p>";
+
+    
+  </script>
+</body>
+
+</html>

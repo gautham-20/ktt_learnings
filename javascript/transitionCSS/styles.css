@@ -1,0 +1,18 @@
+body{
+  padding: 25px;
+}
+
+#box{
+  height: 100px;
+  width: 200px;
+  background-color: black;
+
+  transition-property: width;
+  transition-duration: 2s;
+  transition-timing-function: ease-in;
+  transition-delay: 0ms;
+}
+
+#box:hover{
+  width: 250px;
+}
