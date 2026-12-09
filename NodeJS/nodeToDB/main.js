@@ -10,4 +10,3 @@ const con = new Client({
 con.connect().then(()=>{
     console.log("Connected Successfully")
 });
-
