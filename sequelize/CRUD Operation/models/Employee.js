@@ -6,7 +6,6 @@ const Employee = sequelize.define("Employee", {
         primaryKey: true,
         autoIncrement: true
     },
-
     name: {
         type: DataTypes.STRING,
         allowNull: false,
@@ -19,11 +18,15 @@ const Employee = sequelize.define("Employee", {
     department: {
         type: DataTypes.STRING,
         allowNull: false
+    },
+    salary: {
+        type: DataTypes.DECIMAL(10, 2),
+        allowNull: false
     }
 }, {
     tableName: "employees",
     timestamps: true
-    }
+}
 );
 
 module.exports = Employee;
