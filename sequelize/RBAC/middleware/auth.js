@@ -6,7 +6,6 @@ if (!process.env.JWT_SECRET) {
 
 // Authentication
 function authenticate(req, res, next) {
-
   const header = req.headers.authorization;
 
   if (!header || !header.startsWith("Bearer ")) {

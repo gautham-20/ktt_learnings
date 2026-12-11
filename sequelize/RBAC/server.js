@@ -16,7 +16,7 @@ app.use(express.json());
 app.use(express.static("public"));
 
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
+  windowMs: 15 * 60 * 1000, // within 15 mins 
   max: 5,
   message: { message: "Too many login attempts, please try again later" }
 });

@@ -32,7 +32,8 @@ router.post("/login", async (req, res) => {
 
     if (!validateEmail(email)) {
       return res.status(400).json({
-        message: "Invalid email format"
+        message: "Invalid email format",
+        raw:true
       });
     }
 
