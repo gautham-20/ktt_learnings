@@ -3,17 +3,35 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Student Registration</title>
-
     <style>
         body {
             font-family: Arial, sans-serif;
             margin: 30px;
         }
 
-        input, button {
+        input,
+        button,
+        select,
+        textarea {
             padding: 8px;
             margin: 5px;
+        }
+
+        label {
+            display: inline-block;
+            margin: 5px;
+        }
+
+        fieldset {
+            margin-bottom: 12px;
+            border: 1px solid #ccc;
+        }
+
+        textarea {
+            width: min(90%, 550px);
+            vertical-align: middle;
         }
 
         table {
@@ -21,59 +39,159 @@
             border-collapse: collapse;
         }
 
-        th, td {
+        th,
+        td {
             border: 1px solid #ccc;
             padding: 10px;
+            overflow-wrap: anywhere;
         }
 
         th {
             background-color: #eeeeee;
         }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        .upper {
+            text-transform: uppercase;
+        }        
     </style>
 </head>
 
 <body>
-
     <h2>Student Registration</h2>
-
-    <form id="studentForm">
-
-        <input type="text" id="name"
-            placeholder="Enter name" required>
-
-        <input type="email" id="email"
-            placeholder="Enter email" required>
-
-        <input type="tel" id="phone"
-            placeholder="Enter phone number"
-            pattern="[0-9]{10}" required>
-
-        <button type="submit" id="submitButton">
-            Register
-        </button>
-
+    <form id="studentForm" enctype="multipart/form-data">
+        <fieldset>
+            <legend>Personal Details</legend>
+            <label for="name">Name *</label>
+            <input type="text" id="name" name="name" class="upper" required minlength="2" maxlength="50"
+                pattern="[A-Za-z ]{2,50}"
+                oninput="toUpper(this)">
+            <label for="dob">Date of Birth *</label>
+            <input type="date" id="dob" name="dob" min="1950-01-01" max="2009-12-31" required>
+            <label for="age">Age *</label>
+            <input type="number" id="age" name="age" min="15" max="90" step="1" required>
+            <br>
+            <label>Gender *</label>
+            <label><input type="radio" name="gender" value="MALE" required> Male</label>
+            <label><input type="radio" name="gender" value="FEMALE"> Female</label>
+            <label><input type="radio" name="gender" value="OTHER"> Other</label>
+            <label for="bloodGroup">Blood Group</label>
+            <select id="bloodGroup" name="bloodGroup">
+                <option value="">Select</option>
+                <option>A+</option>
+                <option>A-</option>
+                <option>B+</option>
+                <option>B-</option>
+                <option>AB+</option>
+                <option>AB-</option>
+                <option>O+</option>
+                <option>O-</option>
+            </select>
+        </fieldset>
+        <fieldset>
+            <legend>Contact Details</legend>
+            <label for="email">Email *</label>
+            <input type="email" id="email" name="email" oninput="this.value = this.value.toLowerCase()" maxlength="254" required>
+            <label for="phone">Phone *</label>
+            <input type="number" id="phone" name="phone" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required>
+            <label for="emergencyPhone">Emergency Contact *</label>
+            <input type="number" id="emergencyPhone" name="emergencyPhone" inputmode="numeric" pattern="[0-9]{10}"
+                maxlength="10" required>
+            <br>
+            <label for="address">Address *</label>
+            <textarea id="address" name="address" class="upper" rows="3" maxlength="500" required
+                oninput="toUpper(this)"></textarea>
+        </fieldset>
+        <fieldset>
+            <legend>Academic Details</legend>
+            <label for="registrationNo">Registration No. *</label>
+            <input type="text" id="registrationNo" name="registrationNo" class="upper" maxlength="30" pattern="[A-Za-z0-9\/\-]+" required
+                oninput="toUpper(this)">
+            <label for="department">Department *</label>
+            <select id="department" name="department" required>
+                <option value="">Select</option>
+                <option value="CSE">Computer Science</option>
+                <option value="IT">Information Technology</option>
+                <option value="ECE">Electronics</option>
+                <option value="EEE">Electrical</option>
+                <option value="MECH">Mechanical</option>
+                <option value="CIVIL">Civil</option>
+                <option value="OTHER">Other</option>
+            </select>
+            <label for="year">Year *</label>
+            <select id="year" name="year" required>
+                <option value="">Select</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+            </select>
+            <br>
+            <label>Technical Skills</label>
+            <label><input type="checkbox" name="skills" value="HTML"> HTML</label>
+            <label><input type="checkbox" name="skills" value="CSS"> CSS</label>
+            <label><input type="checkbox" name="skills" value="JAVASCRIPT"> JavaScript</label>
+            <label><input type="checkbox" name="skills" value="SQL"> SQL</label>
+            <label><input type="checkbox" name="skills" value="NODE.JS"> Node.js</label>
+            <label><input type="checkbox" name="skills" value="PYTHON"> Python</label>
+            <br>
+            <label for="portfolio">Portfolio (optional)</label>
+            <input type="url" id="portfolio" name="portfolio" maxlength="2048" pattern="https?://.+" placeholder="https://myportfolio.com">
+        </fieldset>
+        <fieldset>
+            <legend>Additional Details</legend>
+            <label>Accommodation *</label>
+            <label><input type="radio" name="accommodation" value="HOSTEL" required> Hostel</label>
+            <label><input type="radio" name="accommodation" value="DAY SCHOLAR"> Day Scholar</label>
+            <label><input type="checkbox" id="transportRequired" name="transportRequired" disabled> Transport
+                Required</label>
+            <br>
+            <label for="photo">Student Photo (optional, less than 5 MB)</label>
+            <input type="file" id="photo" name="photo" accept="image/*" required>
+            <button type="button" id="clearPhoto">Clear Selection</button>
+            <br>
+            <label for="remarks">Remarks (optional)</label>
+            <textarea id="remarks" name="remarks" class="upper" rows="3" maxlength="500"
+                oninput="toUpper(this)"></textarea>
+        </fieldset>
+        <button type="submit" id="submitButton">Register</button>
+        <button type="reset">Reset / Cancel Edit</button>
     </form>
-
-    <p id="message"></p>
-
+    <p id="message" role="status"></p>
     <h2>Registered Students</h2>
-
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-
-        <tbody id="studentTable"></tbody>
-    </table>
-
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Photo</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Emergency Contact</th>
+                    <th>DOB</th>
+                    <th>Age</th>
+                    <th>Gender</th>
+                    <th>Blood Group</th>
+                    <th>Address</th>
+                    <th>Registration No.</th>
+                    <th>Department</th>
+                    <th>Year</th>
+                    <th>Skills</th>
+                    <th>Accommodation</th>
+                    <th>Transport</th>
+                    <th>Portfolio</th>
+                    <th>Remarks</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="studentTable"></tbody>
+        </table>
+    </div>
     <script src="script.js"></script>
-
 </body>
 
 </html>

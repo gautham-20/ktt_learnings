@@ -1,120 +1,180 @@
 const form = document.getElementById("studentForm");
-const table = document.getElementById("studentTable");
+const base = "/api/students";
 
-let editingId = null; //while editing the id will assign
+let student = null;
 
-// Common reusable API function backend to frontend
-async function api(url, method = "GET", data) {
 
-    const response = await fetch(url, {
-        method: method,
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(data)
-    });
+// Uppercase
+function toUpper(input) {
+    input.value = input.value.toUpperCase();
+}
 
-    const result = await response.json();
+// Transport
+function syncTransport() {
+    const transport = document.getElementById("transportRequired");
 
-    if (!response.ok) {
-        throw new Error(result.message);
+    transport.disabled =
+        form.elements.accommodation.value !== "DAY SCHOLAR";
+
+    if (transport.disabled) {
+        transport.checked = false;
+    }
+}
+
+form.querySelectorAll('[name="accommodation"]').forEach(function (input) {
+    input.onchange = syncTransport;
+});
+
+// Common API function
+async function api(url, method = "GET", body) {
+    const res = await fetch(url, { method, body });
+    const data = await res.json();
+
+    if (!res.ok) {
+        throw new Error(data.message);
     }
 
-    return result;
+    return data;
 }
 
 // CREATE and UPDATE
-form.addEventListener("submit", async function (event) {
-
+form.onsubmit = async function (event) {
     event.preventDefault();
 
-    const student = {
-        name: document.getElementById("name").value.trim(),
-        email: document.getElementById("email").value.trim(),
-        phone: document.getElementById("phone").value
-    };
+    document.getElementById("submitButton").disabled = true;
 
     try {
+        const data = new FormData(form);
 
-        if (editingId === null) {
-//endpoints, HTTP Nmethod, data to be sent in body { }
-            await api("/api/students", "POST", student);
+        data.set(
+            "transportRequired",
+            document.getElementById("transportRequired").checked
+        );
 
-            document.getElementById("message").textContent = "Student registered";
-
-        } else {
-
-            await api("/api/students/" + editingId, "PUT", student);
-
-            document.getElementById("message").textContent = "Student updated";
-
+        if (!document.getElementById("photo").files.length) {
+            data.delete("photo");
         }
 
-        editingId = null;
+        const result = await api(
+            student ? `${base}/${student.id}` : base,
+            student ? "PUT" : "POST",
+            data
+        );
 
         form.reset();
 
-        document.getElementById("submitButton").textContent = "Register";
+        document.getElementById("message").textContent =
+            result.message;
 
         await loadStudents();
 
-    } catch (err) {
+    } catch (error) {
+        document.getElementById("message").textContent =
+            error.message;
 
-        document.getElementById("message").textContent = err.message;
-
+    } finally {
+        document.getElementById("submitButton").disabled = false;
     }
-});
+};
 
 // READ
 async function loadStudents() {
-
-    const students = await api("/api/students");
+    const students = await api(base);
+    const table = document.getElementById("studentTable");
 
     table.textContent = "";
 
-    students.forEach(function (student) {
-
+    for (const s of students) {
         const row = table.insertRow();
 
-        row.insertCell().textContent = student.id;
-        row.insertCell().textContent = student.name;
-        row.insertCell().textContent = student.email;
-        row.insertCell().textContent = student.phone;
+        row.insertCell().textContent = s.id;
+
+        const cell = row.insertCell();
+
+        if (s.hasPhoto) {
+            const img = document.createElement("img");
+
+            img.src = `${base}/${s.id}/photo`;
+            img.width = 50;
+            img.alt = "Student photo";
+
+            cell.append(img);
+        }
+
+        const fields = [
+            "name", "email", "phone", "emergencyPhone",
+            "dob", "age", "gender", "bloodGroup",
+            "address", "registrationNo", "department",
+            "year", "skills", "accommodation",
+            "transportRequired", "portfolio", "remarks"
+        ];
+
+        for (const field of fields) {
+            let value = s[field];
+
+            if (field === "transportRequired") {
+                value = value ? "YES" : "NO";
+            }
+
+            if (Array.isArray(value)) {
+                value = value.join(", ");
+            }
+
+            row.insertCell().textContent = value ?? "";
+        }
 
         const actions = row.insertCell();
 
-        const editButton = document.createElement("button");
+        const edit = document.createElement("button");
+        edit.textContent = "Edit";
 
-        editButton.textContent = "Edit";
-
-        editButton.onclick = function () {
-            editStudent(student);
+        edit.onclick = function () {
+            editStudent(s);
         };
 
-        const deleteButton = document.createElement("button");
+        const remove = document.createElement("button");
+        remove.textContent = "Delete";
 
-        deleteButton.textContent = "Delete";
-
-        deleteButton.onclick = function () {
-            deleteStudent(student.id);
+        remove.onclick = function () {
+            deleteStudent(s.id);
         };
 
-        actions.appendChild(editButton);
-        actions.appendChild(deleteButton);
-
-    });
+        actions.append(edit, remove);
+    }
 }
 
 // EDIT
-function editStudent(student) {
+function editStudent(s) {
+    form.reset();
+    student = s;
 
-    document.getElementById("name").value = student.name;
-    document.getElementById("email").value = student.email;
-    document.getElementById("phone").value = student.phone;
+    for (const input of form.elements) {
 
-    editingId = student.id;
+        if (!input.name || input.type === "file") {
+            continue;
+        }
+
+        const value = s[input.name];
+
+        if (input.type === "radio") {
+            input.checked = input.value === value;
+
+        } else if (input.name === "skills") {
+            input.checked = (value || []).includes(input.value);
+
+        } else if (input.type === "checkbox") {
+            input.checked = Boolean(value);
+
+        } else {
+            input.value = value ?? "";
+        }
+    }
+
+    syncTransport();
 
     document.getElementById("submitButton").textContent = "Update";
+
+    window.scrollTo(0, 0);
 }
 
 // DELETE
@@ -125,26 +185,37 @@ async function deleteStudent(id) {
     }
 
     try {
+        const result = await api(base + "/" + id, "DELETE");
 
-        await api("/api/students/" + id, "DELETE");
-
-        if (editingId === id) {
-            editingId = null;
+        if (student?.id === id) {
             form.reset();
-            document.getElementById("submitButton").textContent = "Register";
         }
 
-        document.getElementById("message").textContent = "Student deleted";
+        document.getElementById("message").textContent =
+            result.message;
 
         await loadStudents();
 
-    } catch (err) {
-
-        document.getElementById("message").textContent = err.message;
-
+    } catch (error) {
+        document.getElementById("message").textContent =
+            error.message;
     }
 }
 
-loadStudents().catch(function (err) {
-    document.getElementById("message").textContent = err.message;
+// RESET
+form.onreset = function () {
+    student = null;
+
+    document.getElementById("submitButton").textContent = "Register";
+
+    document.getElementById("transportRequired").disabled = true;
+
+    document.getElementById("transportRequired").checked = false;
+};
+
+// Initial load
+syncTransport();
+
+loadStudents().catch(function (error) {
+    document.getElementById("message").textContent = error.message;
 });
