@@ -1,221 +1,381 @@
 const form = document.getElementById("studentForm");
+
 const base = "/api/students";
+
+const submitButton = document.getElementById("submitButton");
+
+const message = document.getElementById("message");
 
 let student = null;
 
+// Name validation
 
-// Uppercase
-function toUpper(input) {
-    input.value = input.value.toUpperCase();
+function onlyAlphabets(input) {
+  input.value = input.value
+    .replace(/[^A-Za-z ]/g, "")
+    .replace(/ +/g, " ")
+    .trimStart()
+    .toUpperCase();
 }
 
+// Number validation
+
+function onlyNumbers(input) {
+  input.value = input.value.replace(/[^0-9]/g, "");
+}
+
+// Uppercase and leading whitespace
+
+function toUpper(input) {
+  input.value = input.value.trimStart().toUpperCase();
+}
+
+// Registration number
+
+function registrationNumber(input) {
+  input.value = input.value.replace(/[^A-Za-z0-9/-]/g, "").toUpperCase();
+}
+
+// Email
+
+function validateEmail(input) {
+  input.value = input.value.replace(/\s/g, "").toLowerCase();
+}
+
+// Trim whitespace
+
+function trimValue(input) {
+  input.value = input.value.trim();
+}
+
+// Calculate age
+
+function ageFromDOB() {
+  const dobInput = document.getElementById("dob");
+  const ageInput = document.getElementById("age");
+
+  dobInput.setCustomValidity("");
+
+  if (!dobInput.value) {
+    ageInput.value = "";
+    return;
+  }
+
+  const dob = new Date(dobInput.value + "T00:00:00");
+  const today = new Date();
+
+  let age = today.getFullYear() - dob.getFullYear();
+
+  if (
+    today.getMonth() < dob.getMonth() ||
+    (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate())
+  ) {
+    age--;
+  }
+
+  if (age < 15 || age > 90) {
+    ageInput.value = "";
+
+    dobInput.setCustomValidity("Age must be between 15 and 90");
+
+    return;
+  }
+
+  ageInput.value = age;
+}
+
+// Photo validation
+
+function validatePhoto(input) {
+  const file = input.files[0];
+
+  input.setCustomValidity("");
+
+  if (file && (file.size === 0 || file.size > 100 * 1024)) {
+    input.setCustomValidity("Select a non-empty JPEG photo up to 100 KB");
+    input.reportValidity();
+  } else if (file && file.type && file.type !== "image/jpeg") {
+    input.setCustomValidity("Select a JPEG photo");
+    input.reportValidity();
+  }
+}
+
+// Clear selected photo
+
+document.getElementById("clearPhoto").onclick = function () {
+  const photo = document.getElementById("photo");
+  photo.value = "";
+  photo.setCustomValidity("");
+};
+
 // Transport
+
 function syncTransport() {
-    const transport = document.getElementById("transportRequired");
+  const transport = document.getElementById("transportRequired");
 
-    transport.disabled =
-        form.elements.accommodation.value !== "DAY SCHOLAR";
+  transport.disabled = form.elements.accommodation.value !== "DAY SCHOLAR";
 
-    if (transport.disabled) {
-        transport.checked = false;
-    }
+  if (transport.disabled) {
+    transport.checked = false;
+  }
 }
 
 form.querySelectorAll('[name="accommodation"]').forEach(function (input) {
-    input.onchange = syncTransport;
+  input.onchange = syncTransport;
 });
 
 // Common API function
+
 async function api(url, method = "GET", body) {
-    const res = await fetch(url, { method, body });
-    const data = await res.json();
+  const res = await fetch(url, {
+    method,
+    body,
+  });
 
-    if (!res.ok) {
-        throw new Error(data.message);
-    }
+  const data = await res.json().catch(() => null);
 
-    return data;
+  if (!res.ok) {
+    throw new Error(data?.message || `Request failed (${res.status})`);
+  }
+
+  return data;
 }
 
 // CREATE and UPDATE
+
 form.onsubmit = async function (event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    document.getElementById("submitButton").disabled = true;
+  if (submitButton.disabled) {
+    return;
+  }
 
-    try {
-        const data = new FormData(form);
+  ageFromDOB();
+  syncTransport();
 
-        data.set(
-            "transportRequired",
-            document.getElementById("transportRequired").checked
-        );
+  if (!form.reportValidity()) {
+    return;
+  }
 
-        if (!document.getElementById("photo").files.length) {
-            data.delete("photo");
-        }
+  submitButton.disabled = true;
 
-        const result = await api(
-            student ? `${base}/${student.id}` : base,
-            student ? "PUT" : "POST",
-            data
-        );
+  try {
+    const data = new FormData(form);
 
-        form.reset();
+    data.set(
+      "transportRequired",
+      document.getElementById("transportRequired").checked,
+    );
 
-        document.getElementById("message").textContent =
-            result.message;
-
-        await loadStudents();
-
-    } catch (error) {
-        document.getElementById("message").textContent =
-            error.message;
-
-    } finally {
-        document.getElementById("submitButton").disabled = false;
+    if (!document.getElementById("photo").files.length) {
+      data.delete("photo");
     }
+
+    const result = await api(
+      student ? `${base}/${student.id}` : base,
+      student ? "PUT" : "POST",
+      data,
+    );
+
+    form.reset();
+
+    message.textContent = result.message;
+
+    await loadStudents();
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    submitButton.disabled = false;
+  }
 };
 
 // READ
+
 async function loadStudents() {
-    const students = await api(base);
-    const table = document.getElementById("studentTable");
+  const students = await api(base);
 
-    table.textContent = "";
+  const table = document.getElementById("studentTable");
 
-    for (const s of students) {
-        const row = table.insertRow();
+  table.textContent = "";
 
-        row.insertCell().textContent = s.id;
+  for (const s of students) {
+    const row = table.insertRow();
 
-        const cell = row.insertCell();
+    row.insertCell().textContent = s.id;
 
-        if (s.hasPhoto) {
-            const img = document.createElement("img");
+    // Photo
 
-            img.src = `${base}/${s.id}/photo`;
-            img.width = 50;
-            img.alt = "Student photo";
+    const cell = row.insertCell();
 
-            cell.append(img);
-        }
+    if (s.hasPhoto) {
+      const img = document.createElement("img");
 
-        const fields = [
-            "name", "email", "phone", "emergencyPhone",
-            "dob", "age", "gender", "bloodGroup",
-            "address", "registrationNo", "department",
-            "year", "skills", "accommodation",
-            "transportRequired", "portfolio", "remarks"
-        ];
+      img.src = `${base}/${s.id}/photo`;
+      img.width = 50;
+      img.height = 50;
+      img.alt = "Student photo";
+      img.loading = "lazy";
+      img.className = "student-photo";
 
-        for (const field of fields) {
-            let value = s[field];
+      img.onerror = function () {
+        cell.textContent = "Photo unavailable";
+      };
 
-            if (field === "transportRequired") {
-                value = value ? "YES" : "NO";
-            }
-
-            if (Array.isArray(value)) {
-                value = value.join(", ");
-            }
-
-            row.insertCell().textContent = value ?? "";
-        }
-
-        const actions = row.insertCell();
-
-        const edit = document.createElement("button");
-        edit.textContent = "Edit";
-
-        edit.onclick = function () {
-            editStudent(s);
-        };
-
-        const remove = document.createElement("button");
-        remove.textContent = "Delete";
-
-        remove.onclick = function () {
-            deleteStudent(s.id);
-        };
-
-        actions.append(edit, remove);
+      cell.append(img);
+    } else {
+      cell.textContent = "No photo";
     }
+
+    // Student fields
+
+    const fields = [
+      "name",
+      "email",
+      "phone",
+      "emergencyPhone",
+      "dob",
+      "age",
+      "gender",
+      "bloodGroup",
+      "address",
+      "registrationNo",
+      "department",
+      "year",
+      "skills",
+      "accommodation",
+      "transportRequired",
+      "portfolio",
+      "remarks",
+    ];
+
+    for (const field of fields) {
+      let value = s[field];
+
+      if (field === "transportRequired") {
+        value = value ? "YES" : "NO";
+      }
+
+      if (Array.isArray(value)) {
+        value = value.join(", ");
+      }
+
+      row.insertCell().textContent = value ?? "";
+    }
+
+    // Edit button
+
+    const actions = row.insertCell();
+
+    const edit = document.createElement("button");
+
+    edit.textContent = "Edit";
+
+    edit.onclick = function () {
+      editStudent(s);
+    };
+
+    // Delete button
+
+    const remove = document.createElement("button");
+
+    remove.textContent = "Delete";
+
+    remove.onclick = function () {
+      deleteStudent(s.id);
+    };
+
+    actions.append(edit, remove);
+  }
 }
 
 // EDIT
+
 function editStudent(s) {
-    form.reset();
-    student = s;
+  if (submitButton.disabled) {
+    return;
+  }
 
-    for (const input of form.elements) {
+  form.reset();
 
-        if (!input.name || input.type === "file") {
-            continue;
-        }
+  student = s;
 
-        const value = s[input.name];
-
-        if (input.type === "radio") {
-            input.checked = input.value === value;
-
-        } else if (input.name === "skills") {
-            input.checked = (value || []).includes(input.value);
-
-        } else if (input.type === "checkbox") {
-            input.checked = Boolean(value);
-
-        } else {
-            input.value = value ?? "";
-        }
+  for (const input of form.elements) {
+    if (!input.name || input.type === "file") {
+      continue;
     }
 
-    syncTransport();
+    const value = s[input.name];
 
-    document.getElementById("submitButton").textContent = "Update";
+    if (input.type === "radio") {
+      input.checked = input.value === value;
+    } else if (input.name === "skills") {
+      input.checked = (value || []).includes(input.value);
+    } else if (input.type === "checkbox") {
+      input.checked = Boolean(value);
+    } else {
+      input.value = value ?? "";
+    }
+  }
 
-    window.scrollTo(0, 0);
+  ageFromDOB();
+
+  syncTransport();
+
+  submitButton.textContent = "Update";
+
+  message.textContent = "";
+
+  window.scrollTo(0, 0);
 }
 
 // DELETE
+
 async function deleteStudent(id) {
+  if (submitButton.disabled) {
+    return;
+  }
 
-    if (!confirm("Delete this student?")) {
-        return;
+  if (!confirm("Delete this student?")) {
+    return;
+  }
+
+  try {
+    const result = await api(`${base}/${id}`, "DELETE");
+
+    if (student?.id === id) {
+      form.reset();
     }
 
-    try {
-        const result = await api(base + "/" + id, "DELETE");
+    message.textContent = result.message;
 
-        if (student?.id === id) {
-            form.reset();
-        }
-
-        document.getElementById("message").textContent =
-            result.message;
-
-        await loadStudents();
-
-    } catch (error) {
-        document.getElementById("message").textContent =
-            error.message;
-    }
+    await loadStudents();
+  } catch (error) {
+    message.textContent = error.message;
+  }
 }
 
 // RESET
+
 form.onreset = function () {
-    student = null;
+  student = null;
 
-    document.getElementById("submitButton").textContent = "Register";
+  submitButton.textContent = "Register";
 
-    document.getElementById("transportRequired").disabled = true;
+  document.getElementById("dob").setCustomValidity("");
+  document.getElementById("photo").setCustomValidity("");
 
-    document.getElementById("transportRequired").checked = false;
+  const transport = document.getElementById("transportRequired");
+
+  transport.disabled = true;
+  transport.checked = false;
+
+  message.textContent = "";
 };
 
-// Initial load
+// Initial page load
+
 syncTransport();
 
 loadStudents().catch(function (error) {
-    document.getElementById("message").textContent = error.message;
+  message.textContent = error.message;
 });
