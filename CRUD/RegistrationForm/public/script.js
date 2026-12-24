@@ -8,11 +8,21 @@ const message = document.getElementById("message");
 
 let student = null;
 
+// Pagination, search and sorting
+let currentPage = 1;
+let totalPages = 0;
+const limit = 10;
+let search = "";
+let sort = "id";
+let order = "ASC";
+
+let requestId = 0;
+
 // Name validation
 
 function onlyAlphabets(input) {
   input.value = input.value
-    .replace(/[^A-Za-z ]/g, "")
+    .replace(/[^A-Za-z ]/g, "") 
     .replace(/ +/g, " ")
     .trimStart()
     .toUpperCase();
@@ -54,7 +64,7 @@ function ageFromDOB() {
   const dobInput = document.getElementById("dob");
   const ageInput = document.getElementById("age");
 
-  dobInput.setCustomValidity("");
+  dobInput.setCustomValidity(""); //clear the previous validation error
 
   if (!dobInput.value) {
     ageInput.value = "";
@@ -135,7 +145,7 @@ async function api(url, method = "GET", body) {
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
-    throw new Error(data?.message || `Request failed (${res.status})`);
+    throw new Error(data?.message || "Request failed (" + res.status + ")");
   }
 
   return data;
@@ -172,7 +182,7 @@ form.onsubmit = async function (event) {
     }
 
     const result = await api(
-      student ? `${base}/${student.id}` : base,
+      student ? base + "/" + student.id : base,
       student ? "PUT" : "POST",
       data,
     );
@@ -192,11 +202,49 @@ form.onsubmit = async function (event) {
 // READ
 
 async function loadStudents() {
-  const students = await api(base);
+
+  // Ignore older responses when a newer request has already started.
+  const id = ++requestId;
+
+  const url = base +
+    "?page=" + currentPage + //start query
+    "&limit=" + limit + // separate query
+    "&search=" + encodeURIComponent(search) +
+    "&sort=" + sort +
+    "&order=" + order;
+
+  let data;
+
+  try {
+    data = await api(url);
+  } catch (error) {
+    if (id === requestId) {
+      throw error;
+    }
+    return;
+  }
+
+  if (id !== requestId) return;
+
+  totalPages = data.totalPages;
+
+  // Move back if deleting a record removes the last page.
+  if (currentPage > Math.max(1, totalPages)) {
+    currentPage = Math.max(1, totalPages);
+    return loadStudents();
+  }
+
+  const students = data.students;
 
   const table = document.getElementById("studentTable");
 
   table.textContent = "";
+
+  if (students.length === 0) {
+    const cell = table.insertRow().insertCell();
+    cell.colSpan = 20;
+    cell.textContent = "No students found";
+  }
 
   for (const s of students) {
     const row = table.insertRow();
@@ -210,7 +258,7 @@ async function loadStudents() {
     if (s.hasPhoto) {
       const img = document.createElement("img");
 
-      img.src = `${base}/${s.id}/photo`;
+      img.src = base + "/" + s.id + "/photo";
       img.width = 50;
       img.height = 50;
       img.alt = "Student photo";
@@ -286,7 +334,62 @@ async function loadStudents() {
 
     actions.append(edit, remove);
   }
+
+  updatePagination();
 }
+
+// Pagination
+function updatePagination() {
+  document.getElementById("pageInfo").textContent =
+    "Page " + (totalPages === 0 ? 0 : currentPage) + " of " + totalPages;
+
+  document.getElementById("prevBtn").disabled = currentPage <= 1;
+  document.getElementById("nextBtn").disabled = currentPage >= totalPages;
+}
+
+async function reloadStudents() {
+  try {
+    await loadStudents();
+  } catch (error) {
+    message.textContent = error.message;
+  }
+}
+
+document.getElementById("prevBtn").onclick = function () {
+  if (currentPage > 1) {
+    currentPage--;
+    reloadStudents();
+  }
+};
+
+document.getElementById("nextBtn").onclick = function () {
+  if (currentPage < totalPages) {
+    currentPage++;
+    reloadStudents();
+  }
+};
+
+// Search
+document.getElementById("searchForm").onsubmit = function (event) {
+  event.preventDefault();
+
+  search = document.getElementById("searchInput").value.trim();
+  currentPage = 1;
+
+  reloadStudents();
+};
+
+// Sorting
+function changeSort() {
+  sort = document.getElementById("sortBy").value;
+  order = document.getElementById("sortOrder").value;
+  currentPage = 1;
+
+  reloadStudents();
+}
+
+document.getElementById("sortBy").onchange = changeSort;
+document.getElementById("sortOrder").onchange = changeSort;
 
 // EDIT
 
@@ -340,7 +443,7 @@ async function deleteStudent(id) {
   }
 
   try {
-    const result = await api(`${base}/${id}`, "DELETE");
+    const result = await api(base + "/" + id, "DELETE");
 
     if (student?.id === id) {
       form.reset();
